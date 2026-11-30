@@ -528,6 +528,12 @@ const PLUMBING: &[&str] = &[
     "CI_TIMEOUT",
     "CI_NIX_JOBS",
     "CI_NIX_CORES",
+    // The rest of ccid's admission inputs (docs/execution.md of ccid): the ledger directory that the jobs of every runner
+    // slot share, the admission wait and the I/O pressure bound. Without them the task's ccid kept its admission ledger in the
+    // task's own temporary directory and never waited. (CI_TEST_THREADS is semantic environment: forwarded and keyed.)
+    "CI_ADMISSION_DIR",
+    "CI_ADMISSION_WAIT_SECONDS",
+    "CI_MAX_IO_PSI_AVG10",
     "TMPDIR",
     "RUNNER_TEMP",
     "RUSTC_WRAPPER",
@@ -1350,6 +1356,41 @@ mod tests {
                 semantic_environment(&check, &a),
                 semantic_environment(&check, &b),
                 "{kind}: another slot's pool file keys the same"
+            );
+        }
+    }
+
+    #[test]
+    fn the_admission_inputs_are_forwarded_and_never_keyed() {
+        let names = [
+            "CI_ADMISSION_DIR",
+            "CI_ADMISSION_WAIT_SECONDS",
+            "CI_MAX_IO_PSI_AVG10",
+        ];
+        for kind in ["commands", "cargo", "nix", "javascript"] {
+            let check = Check {
+                kind: kind.into(),
+                ..Check::default()
+            };
+            let env_for = |value: &str| {
+                names
+                    .iter()
+                    .map(|name| ((*name).into(), value.into()))
+                    .collect::<Environment>()
+            };
+            let (a, b) = (env_for("4"), env_for("8"));
+            let forwarded = execution_environment(&check, &a);
+            for name in names {
+                assert_eq!(
+                    value(&forwarded, name).as_deref(),
+                    Some("4"),
+                    "{kind}: {name}"
+                );
+            }
+            assert_eq!(
+                semantic_environment(&check, &a),
+                semantic_environment(&check, &b),
+                "{kind}: another runner's settings key the same"
             );
         }
     }
