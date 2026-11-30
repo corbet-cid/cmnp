@@ -529,11 +529,12 @@ const PLUMBING: &[&str] = &[
     "CI_NIX_JOBS",
     "CI_NIX_CORES",
     // The rest of ccid's admission inputs (docs/execution.md of ccid): the ledger directory that the jobs of every runner
-    // slot share, the admission wait and the I/O pressure bound. Without them the task's ccid kept its admission ledger in the
+    // slot share, the admission wait and the I/O and memory pressure bounds. Without them the task's ccid kept its admission ledger in the
     // task's own temporary directory and never waited. (CI_TEST_THREADS is semantic environment: forwarded and keyed.)
     "CI_ADMISSION_DIR",
     "CI_ADMISSION_WAIT_SECONDS",
     "CI_MAX_IO_PSI_AVG10",
+    "CI_MAX_MEMORY_PSI_AVG10",
     "TMPDIR",
     "RUNNER_TEMP",
     "RUSTC_WRAPPER",
@@ -1366,6 +1367,7 @@ mod tests {
             "CI_ADMISSION_DIR",
             "CI_ADMISSION_WAIT_SECONDS",
             "CI_MAX_IO_PSI_AVG10",
+            "CI_MAX_MEMORY_PSI_AVG10",
         ];
         for kind in ["commands", "cargo", "nix", "javascript"] {
             let check = Check {
