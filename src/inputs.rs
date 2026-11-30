@@ -584,6 +584,9 @@ const PLUMBING: &[&str] = &[
     // caller would, so the name is forwarded; it names a machine and a slot, not the check, so it is never keyed (a per-slot value would otherwise give every slot its own cache key).
     "CCID_HEAVY_LOCK",
     "HEAVY_LOCK",
+    // The runner host's jobserver FIFO (ccid `CCID_JOBSERVER`): the task's ccid points its compilers at the host's one token
+    // pool. It names a machine, not the check, so it is forwarded and never keyed.
+    "CCID_JOBSERVER",
 ];
 
 /// Name prefixes and exact names of inherited variables that vary per run, name
@@ -1347,6 +1350,31 @@ mod tests {
                 semantic_environment(&check, &a),
                 semantic_environment(&check, &b),
                 "{kind}: another slot's pool file keys the same"
+            );
+        }
+    }
+
+    #[test]
+    fn the_host_jobserver_is_forwarded_and_never_keyed() {
+        for kind in ["commands", "cargo", "nix", "javascript"] {
+            let check = Check {
+                kind: kind.into(),
+                ..Check::default()
+            };
+            let env_for = |pool: &str| Environment::from([("CCID_JOBSERVER".into(), pool.into())]);
+            let (a, b) = (
+                env_for("/run/ci/jobserver"),
+                env_for("/run/other/jobserver"),
+            );
+            assert_eq!(
+                value(&execution_environment(&check, &a), "CCID_JOBSERVER").as_deref(),
+                Some("/run/ci/jobserver"),
+                "{kind}"
+            );
+            assert_eq!(
+                semantic_environment(&check, &a),
+                semantic_environment(&check, &b),
+                "{kind}: another host's pool keys the same"
             );
         }
     }
